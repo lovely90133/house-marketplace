@@ -103,6 +103,32 @@ function Profile() {
     }
   }
 
+  const onUnlist = async (listingId) => {
+    if (window.confirm('Are you sure you want to unlist this listing?')) {
+      const docRef = doc(db, 'listings', listingId)
+      await updateDoc(docRef, { isActive: false })
+      const updatedListings = listings.map((listing) =>
+        listing.id === listingId
+          ? { ...listing, data: { ...listing.data, isActive: false } }
+          : listing
+      )
+      setListings(updatedListings)
+      toast.success('Listing has been unlisted')
+    }
+  }
+
+  const onRelist = async (listingId) => {
+    const docRef = doc(db, 'listings', listingId)
+    await updateDoc(docRef, { isActive: true })
+    const updatedListings = listings.map((listing) =>
+      listing.id === listingId
+        ? { ...listing, data: { ...listing.data, isActive: true } }
+        : listing
+    )
+    setListings(updatedListings)
+    toast.success('Listing has been relisted')
+  }
+
   const onEdit = (listingId) => navigate(`/edit-listing/${listingId}`)
 
   return (
@@ -166,6 +192,8 @@ function Profile() {
                   id={listing.id}
                   onDelete={() => onDelete(listing.id)}
                   onEdit={() => onEdit(listing.id)}
+                  onUnlist={() => onUnlist(listing.id)}
+                  onRelist={() => onRelist(listing.id)}
                 />
               ))}
             </ul>

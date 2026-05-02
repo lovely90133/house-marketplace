@@ -28,6 +28,7 @@ function Offers() {
         const q = query(
           listingsRef,
           where('offer', '==', true),
+          where('isActive', '==', true),
           orderBy('timestamp', 'desc'),
           limit(10)
         )
@@ -67,6 +68,7 @@ function Offers() {
       const q = query(
         listingsRef,
         where('offer', '==', true),
+        where('isActive', '==', true),
         orderBy('timestamp', 'desc'),
         startAfter(lastFetchedListing),
         limit(10)

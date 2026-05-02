@@ -169,6 +169,7 @@ function CreateListing() {
       imgUrls,
       geolocation,
       timestamp: serverTimestamp(),
+      isActive: true,
     }
 
     formDataCopy.location = address

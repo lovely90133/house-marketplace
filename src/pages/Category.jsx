@@ -31,6 +31,7 @@ function Category() {
         const q = query(
           listingsRef,
           where('type', '==', params.categoryName),
+          where('isActive', '==', true),
           orderBy('timestamp', 'desc'),
           limit(10)
         )
@@ -70,6 +71,7 @@ function Category() {
       const q = query(
         listingsRef,
         where('type', '==', params.categoryName),
+        where('isActive', '==', true),
         orderBy('timestamp', 'desc'),
         startAfter(lastFetchedListing),
         limit(10)

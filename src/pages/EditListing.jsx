@@ -199,6 +199,7 @@ function EditListing() {
       imgUrls,
       geolocation,
       timestamp: serverTimestamp(),
+      isActive: formData.isActive !== undefined ? formData.isActive : true,
     }
 
     formDataCopy.location = address
