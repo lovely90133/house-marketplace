@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useParams } from 'react-router-dom'
 import {
   collection,
@@ -14,89 +14,124 @@ import { toast } from 'react-toastify'
 import Spinner from '../components/Spinner'
 import ListingItem from '../components/ListingItem'
 
+const PAGE_SIZE = 10
+
 function Category() {
   const [listings, setListings] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [lastFetchedListing, setLastFetchedListing] = useState(null)
+  const [hasMore, setHasMore] = useState(true)
+  const lastFetchedRef = useRef(null)
 
   const params = useParams()
 
-  useEffect(() => {
-    const fetchListings = async () => {
-      try {
-        // Get reference
-        const listingsRef = collection(db, 'listings')
+  const fetchListingsBatch = async (startDoc, targetCount, categoryName) => {
+    const allListings = []
+    let lastDoc = startDoc
+    let currentHasMore = true
 
-        // Create a query
-        const q = query(
-          listingsRef,
-          where('type', '==', params.categoryName),
-          orderBy('timestamp', 'desc'),
-          limit(10)
-        )
-
-        // Execute query
-        const querySnap = await getDocs(q)
-
-        const lastVisible = querySnap.docs[querySnap.docs.length - 1]
-        setLastFetchedListing(lastVisible)
-
-        const listings = []
-
-        querySnap.forEach((doc) => {
-          const listingData = doc.data()
-          if (listingData.isActive !== false) {
-            return listings.push({
-              id: doc.id,
-              data: listingData,
-            })
-          }
-        })
-
-        setListings(listings)
-        setLoading(false)
-      } catch (error) {
-        toast.error('Could not fetch listings')
-      }
-    }
-
-    fetchListings()
-  }, [params.categoryName])
-
-  // Pagination / Load More
-  const onFetchMoreListings = async () => {
-    try {
-      // Get reference
+    while (allListings.length < targetCount && currentHasMore) {
       const listingsRef = collection(db, 'listings')
 
-      // Create a query
-      const q = query(
-        listingsRef,
-        where('type', '==', params.categoryName),
-        orderBy('timestamp', 'desc'),
-        startAfter(lastFetchedListing),
-        limit(10)
-      )
+      let q
+      if (lastDoc) {
+        q = query(
+          listingsRef,
+          where('type', '==', categoryName),
+          orderBy('timestamp', 'desc'),
+          startAfter(lastDoc),
+          limit(PAGE_SIZE)
+        )
+      } else {
+        q = query(
+          listingsRef,
+          where('type', '==', categoryName),
+          orderBy('timestamp', 'desc'),
+          limit(PAGE_SIZE)
+        )
+      }
 
-      // Execute query
       const querySnap = await getDocs(q)
 
-      const lastVisible = querySnap.docs[querySnap.docs.length - 1]
-      setLastFetchedListing(lastVisible)
+      if (querySnap.empty) {
+        currentHasMore = false
+        break
+      }
 
-      const listings = []
-
+      const batchListings = []
       querySnap.forEach((doc) => {
         const listingData = doc.data()
         if (listingData.isActive !== false) {
-          return listings.push({
+          batchListings.push({
             id: doc.id,
             data: listingData,
+            docRef: doc,
           })
         }
       })
 
-      setListings((prevState) => [...prevState, ...listings])
+      allListings.push(...batchListings)
+
+      const lastVisible = querySnap.docs[querySnap.docs.length - 1]
+      lastDoc = lastVisible
+
+      if (querySnap.docs.length < PAGE_SIZE) {
+        currentHasMore = false
+      }
+    }
+
+    return {
+      listings: allListings,
+      lastDoc,
+      hasMore: currentHasMore,
+    }
+  }
+
+  useEffect(() => {
+    const fetchListings = async () => {
+      try {
+        const result = await fetchListingsBatch(
+          null,
+          PAGE_SIZE,
+          params.categoryName
+        )
+
+        setListings(result.listings.map((l) => ({ id: l.id, data: l.data })))
+        lastFetchedRef.current = result.lastDoc
+        setHasMore(result.hasMore)
+        setLoading(false)
+      } catch (error) {
+        toast.error('Could not fetch listings')
+        setLoading(false)
+      }
+    }
+
+    setListings(null)
+    setLoading(true)
+    lastFetchedRef.current = null
+    setHasMore(true)
+    fetchListings()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.categoryName])
+
+  const onFetchMoreListings = async () => {
+    try {
+      const result = await fetchListingsBatch(
+        lastFetchedRef.current,
+        PAGE_SIZE,
+        params.categoryName
+      )
+
+      if (result.listings.length > 0) {
+        setListings((prevState) => [
+          ...prevState,
+          ...result.listings.map((l) => ({ id: l.id, data: l.data })),
+        ])
+        lastFetchedRef.current = result.lastDoc
+        setHasMore(result.hasMore)
+      } else {
+        setHasMore(false)
+      }
+
       setLoading(false)
     } catch (error) {
       toast.error('Could not fetch listings')
@@ -131,7 +166,7 @@ function Category() {
 
           <br />
           <br />
-          {lastFetchedListing && (
+          {hasMore && (
             <p className='loadMore' onClick={onFetchMoreListings}>
               Load More
             </p>
