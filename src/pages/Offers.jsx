@@ -28,7 +28,6 @@ function Offers() {
         const q = query(
           listingsRef,
           where('offer', '==', true),
-          where('isActive', '==', true),
           orderBy('timestamp', 'desc'),
           limit(10)
         )
@@ -42,10 +41,13 @@ function Offers() {
         const listings = []
 
         querySnap.forEach((doc) => {
-          return listings.push({
-            id: doc.id,
-            data: doc.data(),
-          })
+          const listingData = doc.data()
+          if (listingData.isActive !== false) {
+            return listings.push({
+              id: doc.id,
+              data: listingData,
+            })
+          }
         })
 
         setListings(listings)
@@ -68,7 +70,6 @@ function Offers() {
       const q = query(
         listingsRef,
         where('offer', '==', true),
-        where('isActive', '==', true),
         orderBy('timestamp', 'desc'),
         startAfter(lastFetchedListing),
         limit(10)
@@ -83,10 +84,13 @@ function Offers() {
       const listings = []
 
       querySnap.forEach((doc) => {
-        return listings.push({
-          id: doc.id,
-          data: doc.data(),
-        })
+        const listingData = doc.data()
+        if (listingData.isActive !== false) {
+          return listings.push({
+            id: doc.id,
+            data: listingData,
+          })
+        }
       })
 
       setListings((prevState) => [...prevState, ...listings])

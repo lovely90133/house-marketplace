@@ -31,7 +31,6 @@ function Category() {
         const q = query(
           listingsRef,
           where('type', '==', params.categoryName),
-          where('isActive', '==', true),
           orderBy('timestamp', 'desc'),
           limit(10)
         )
@@ -45,10 +44,13 @@ function Category() {
         const listings = []
 
         querySnap.forEach((doc) => {
-          return listings.push({
-            id: doc.id,
-            data: doc.data(),
-          })
+          const listingData = doc.data()
+          if (listingData.isActive !== false) {
+            return listings.push({
+              id: doc.id,
+              data: listingData,
+            })
+          }
         })
 
         setListings(listings)
@@ -71,7 +73,6 @@ function Category() {
       const q = query(
         listingsRef,
         where('type', '==', params.categoryName),
-        where('isActive', '==', true),
         orderBy('timestamp', 'desc'),
         startAfter(lastFetchedListing),
         limit(10)
@@ -86,10 +87,13 @@ function Category() {
       const listings = []
 
       querySnap.forEach((doc) => {
-        return listings.push({
-          id: doc.id,
-          data: doc.data(),
-        })
+        const listingData = doc.data()
+        if (listingData.isActive !== false) {
+          return listings.push({
+            id: doc.id,
+            data: listingData,
+          })
+        }
       })
 
       setListings((prevState) => [...prevState, ...listings])
